@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>X-Ray Image Enhancement & Segmentation</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #1abc9c;
+            --warning-color: #e74c3c;
+            --success-color: #2ecc71;
+            --light-gray: #f8f9fa;
+            --medium-gray: #e9ecef;
+            --dark-gray: #6c757d;
+            --white: #ffffff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --border-radius: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="white" opacity="0.05"><path d="M50 0L100 50L50 100L0 50Z"/></svg>');
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .upload-section {
+            background-color: var(--white);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .upload-section h2 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .file-input-container {
+            display: inline-block;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .file-input-container input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-label {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: var(--secondary-color);
+            color: white;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(50, 150, 250, 0.2);
+        }
+
+        .file-input-label:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(50, 150, 250, 0.3);
+        }
+
+        .process-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(26, 188, 156, 0.2);
+            margin: 10px;
+        }
+
+        .process-btn:hover {
+            background-color: #16a085;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(26, 188, 156, 0.3);
+        }
+
+        .secondary-btn {
+            background-color: var(--secondary-color);
+            box-shadow: 0 4px 6px rgba(50, 150, 250, 0.2);
+        }
+
+        .secondary-btn:hover {
+            background-color: #2980b9;
+            box-shadow: 0 6px 8px rgba(50, 150, 250, 0.3);
+        }
+
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--medium-gray);
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .image-card {
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+        }
+
+        .image-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .image-card h3 {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            font-size: 1.2rem;
+            margin: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .image-card img {
+            width: 100%;
+            height: 400px;
+            object-fit: contain;
+            padding: 15px;
+            background-color: #f8f9fa;
+        }
+
+        .download-btn-small {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: background 0.3s;
+        }
+
+        .download-btn-small:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .metrics-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .metrics-card {
+            background-color: var(--white);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .metrics-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .metrics-card h3 i {
+            margin-right: 10px;
+            color: var(--secondary-color);
+        }
+
+        .stats-list {
+            list-style: none;
+        }
+
+        .stats-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--medium-gray);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stats-list li:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: var(--dark-gray);
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .quality-score {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .score-good {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+
+        .score-medium {
+            background-color: rgba(241, 196, 15, 0.2);
+            color: #f39c12;
+        }
+
+        .score-poor {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+
+        .highlight-stat {
+            background-color: rgba(26, 188, 156, 0.1);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-top: 15px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .comparison-table th {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 15px;
+            border-bottom: 1px solid var(--medium-gray);
+        }
+
+        .comparison-table tr:hover {
+            background-color: var(--light-gray);
+        }
+
+        .pipeline-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            background-color: rgba(52, 152, 219, 0.1);
+            color: var(--secondary-color);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background-color: var(--white);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .chart-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+
+        .download-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            padding: 20px;
+            background-color: var(--white);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .action-btn i {
+            font-size: 1.1rem;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            color: var(--dark-gray);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--medium-gray);
+        }
+
+        .method-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .method-card {
+            background: var(--light-gray);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+
+        .method-card h4 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .method-card .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary-color);
+        }
+
+        .method-card .unit {
+            font-size: 0.9rem;
+            color: var(--dark-gray);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .image-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .metrics-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .download-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .action-btn {
+                justify-content: center;
+            }
+            
+            .image-card img {
+                height: 300px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="header">
+        <h1>X-Ray Image Enhancement & Segmentation</h1>
+        <p>Upload an X-ray image to enhance contrast, remove noise, and perform segmentation for healthcare analytics.</p>
+    </div>
+
+    <div class="upload-section">
+        <h2>Upload X-Ray Image</h2>
+        <div class="file-input-container">
+            <input type="file" name="xray" id="fileInput" accept="image/*" required onchange="updateFileName()">
+            <label for="fileInput" class="file-input-label">
+                <i class="fas fa-cloud-upload-alt"></i> Choose X-Ray Image
+            </label>
+        </div>
+        <div id="fileName" style="margin-bottom: 20px; color: var(--dark-gray);"></div>
+        
+        <form action="/process" method="post" enctype="multipart/form-data" id="uploadForm">
+            <input type="file" name="xray" id="hiddenFileInput" accept="image/*" style="display: none;">
+            <button type="submit" class="process-btn">
+                <i class="fas fa-cogs"></i> Process Image
+            </button>
+        </form>
+    </div>
+
+    {% if original %}
+    <div class="results-section">
+        <h2 class="section-title">Processing Results</h2>
+        
+        <!-- Download Actions -->
+        <div class="download-actions">
+            <button class="action-btn" onclick="window.location.href='/download_pdf'">
+                <i class="fas fa-file-pdf"></i> Download PDF Report
+            </button>
+            <button class="action-btn" onclick="window.location.href='/download_all'">
+                <i class="fas fa-file-archive"></i> Download All Images (ZIP)
+            </button>
+            <button class="action-btn secondary-btn" onclick="showDownloadOptions()">
+                <i class="fas fa-download"></i> Download Individual Images
+            </button>
+        </div>
+
+        <!-- Histogram Comparison -->
+        <div class="chart-container">
+            <h3 class="section-title">Histogram Analysis</h3>
+            <img src="data:image/png;base64,{{ hist_comparison }}" alt="Histogram Comparison">
+            <p style="color: var(--dark-gray); margin-top: 10px;">
+                <i class="fas fa-chart-bar"></i> Blue: Original Image | Green: Enhanced Image
+            </p>
+        </div>
+
+        <!-- Quality Metrics Chart -->
+        <div class="chart-container">
+            <h3 class="section-title">Quality Metrics Visualization</h3>
+            <img src="data:image/png;base64,{{ metrics_chart }}" alt="Quality Metrics Chart">
+        </div>
+
+        <!-- Original and Enhanced Images -->
+        <h3 class="section-title">Image Enhancement</h3>
+        <div class="image-grid">
+            <div class="image-card">
+                <h3>
+                    <i class="fas fa-image"></i> Original X-Ray
+                    <button class="download-btn-small" onclick="window.location.href='/download/original'">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </h3>
+                <img src="data:image/png;base64,{{ original }}" alt="Original X-Ray">
+            </div>
+            
+            <div class="image-card">
+                <h3>
+                    <i class="fas fa-chart-line"></i> Enhanced (CLAHE)
+                    <button class="download-btn-small" onclick="window.location.href='/download/enhanced'">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </h3>
+                <img src="data:image/png;base64,{{ enhanced }}" alt="Enhanced Image">
+            </div>
+        </div>
+
+        <!-- Noise Removal Comparison -->
+        <h3 class="section-title">Noise Removal Methods</h3>
+        <div class="image-grid">
+            <div class="image-card">
+                <h3>
+                    <i class="fas fa-filter"></i> Gaussian Filter
+                    <button class="download-btn-small" onclick="window.location.href='/download/gaussian'">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </h3>
+                <img src="data:image/png;base64,{{ gaussian }}" alt="Gaussian Filtered">
+            </div>
+            
+            <div class="image-card">
+                <h3>
+                    <i class="fas fa-filter"></i> Median Filter
+                    <button class="download-btn-small" onclick="window.location.href='/download/median'">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </h3>
+                <img src="data:image/png;base64,{{ median }}" alt="Median Filtered">
+            </div>
+            
+            
+        </div>
+
+        <!-- Segmentation Methods -->
+        <h3 class="section-title">Segmentation Methods</h3>
+        <div class="image-grid">
+            <div class="image-card">
+                <h3>
+                    <i class="fas fa-crop-alt"></i> Otsu Thresholding
+                    <button class="download-btn-small" onclick="window.location.href='/download/otsu'">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </h3>
+                <img src="data:image/png;base64,{{ segmented_otsu }}" alt="Otsu Segmentation">
+            </div>        
+        </div>
+
+        <!-- Data Science Analytics -->
+        <h3 class="section-title">Data Science Analytics</h3>
+        
+        <div class="metrics-container">
+            <!-- Basic Metrics -->
+            <div class="metrics-card">
+                <h3><i class="fas fa-chart-bar"></i> Basic Metrics</h3>
+                <ul class="stats-list">
+                    <li>
+                        <span class="stat-label">Original Mean Intensity:</span>
+                        <span class="stat-value">{{ stats_original.mean }}</span>
+                    </li>
+                    <li>
+                        <span class="stat-label">Enhanced Mean Intensity:</span>
+                        <span class="stat-value">{{ stats_enhanced.mean }}</span>
+                    </li>
+                    <li>
+                        <span class="stat-label">Original Std Deviation:</span>
+                        <span class="stat-value">{{ stats_original.std }}</span>
+                    </li>
+                    <li>
+                        <span class="stat-label">Enhanced Std Deviation:</span>
+                        <span class="stat-value">{{ stats_enhanced.std }}</span>
+                    </li>
+                    <li>
+                        <span class="stat-label">Contrast Improvement Index:</span>
+                        <span class="stat-value">{{ cii }}</span>
+                    </li>
+                </ul>
+                
+                <div class="highlight-stat">
+                    <div><strong>Contrast Improvement:</strong> {{ ((cii - 1) * 100)|round(1) }}%</div>
+                </div>
+            </div>
+            
+            <!-- Quality Metrics -->
+            <div class="metrics-card">
+                <h3><i class="fas fa-medal"></i> Quality Metrics</h3>
+                <ul class="stats-list">
+                    <li>
+                        <span class="stat-label">PSNR (Peak SNR):</span>
+                        <span class="stat-value">{{ psnr }} dB 
+                            <span class="quality-score {% if psnr > 30 %}score-good{% elif psnr > 20 %}score-medium{% else %}score-poor{% endif %}">
+                                {% if psnr > 30 %}Excellent{% elif psnr > 20 %}Good{% else %}Fair{% endif %}
+                            </span>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="stat-label">SSIM (Structural Similarity):</span>
+                        <span class="stat-value">{{ ssim }}
+                            <span class="quality-score {% if ssim > 0.9 %}score-good{% elif ssim > 0.7 %}score-medium{% else %}score-poor{% endif %}">
+                                {% if ssim > 0.9 %}Excellent{% elif ssim > 0.7 %}Good{% else %}Fair{% endif %}
+                            </span>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="stat-label">MSE (Mean Squared Error):</span>
+                        <span class="stat-value">{{ mse }}
+                            <span class="quality-score {% if mse < 100 %}score-good{% elif mse < 500 %}score-medium{% else %}score-poor{% endif %}">
+                                {% if mse < 100 %}Excellent{% elif mse < 500 %}Good{% else %}Fair{% endif %}
+                            </span>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="stat-label">CNR (Contrast-to-Noise):</span>
+                        <span class="stat-value">{{ cnr }}
+                            <span class="quality-score {% if cnr > 2 %}score-good{% elif cnr > 1 %}score-medium{% else %}score-poor{% endif %}">
+                                {% if cnr > 2 %}Excellent{% elif cnr > 1 %}Good{% else %}Fair{% endif %}
+                            </span>
+                        </span>
+                    </li>
+                </ul>
+                
+                <div class="highlight-stat">
+                    <div><strong>Interpretation:</strong> Higher PSNR, SSIM, CNR and lower MSE indicate better quality</div>
+                </div>
+            </div>
+            
+            <!-- Bone Density & Comparison -->
+            <div class="metrics-card">
+                <h3><i class="fas fa-bone"></i> Analysis & Comparison</h3>
+                <ul class="stats-list">
+                    <li>
+                        <span class="stat-label">Bone Density Proxy:</span>
+                        <span class="stat-value">{{ bone_density }}</span>
+                    </li>
+                </ul>
+                
+                <h4 style="margin-top: 20px; color: var(--dark-gray);">Noise Removal Comparison</h4>
+                <div class="method-comparison">
+                    {% for method, level in noise_levels.items() %}
+                    <div class="method-card">
+                        <h4>{{ method }}</h4>
+                        <div class="value">{{ level }}</div>
+                        <div class="unit">Noise Level</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <h4 style="margin-top: 20px; color: var(--dark-gray);">Segmentation Results</h4>
+<table class="comparison-table">
+    <thead>
+        <tr>
+            <th>Method</th>
+            <th>Regions</th>
+            <th>Area %</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for metric in segmentation_metrics %}
+        <tr>
+            <td>
+                <span class="pipeline-badge">{{ metric.Method }}</span>
+            </td>
+            <td>
+                <strong>{{ metric.Regions }}</strong>
+            </td>
+            <td>
+                <strong>{{ metric['Area %'] }}%</strong>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+                
+                        <div class="highlight-stat" style="margin-top: 20px;">
+            <div><strong>Recommendation:</strong> 
+                {% if segmentation_metrics[0]['Area %'] > 30 and segmentation_metrics[0]['Area %'] < 70 %}
+                Otsu segmentation provides balanced results for bone region detection
+                {% elif segmentation_metrics[0]['Area %'] < 30 %}
+                Consider adjusting segmentation threshold - low area may indicate poor contrast
+                {% else %}
+                High segmented area may indicate over-segmentation
+                {% endif %}
+            </div>
+</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        <p>X-Ray Image Enhancement & Segmentation System | Advanced Healthcare Analytics</p>
+        <p>© 2023 Medical Imaging Processing | Quality Metrics: PSNR, SSIM, MSE, CNR</p>
+    </div>
+
+    <!-- Download Options Modal -->
+    <div id="downloadModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 30px; border-radius: var(--border-radius); max-width: 500px; width: 90%;">
+            <h3 style="margin-bottom: 20px; color: var(--primary-color);">
+                <i class="fas fa-download"></i> Download Individual Images
+            </h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="action-btn" onclick="window.location.href='/download/original'">
+                    <i class="fas fa-image"></i> Original
+                </button>
+                <button class="action-btn" onclick="window.location.href='/download/enhanced'">
+                    <i class="fas fa-chart-line"></i> Enhanced
+                </button>
+                <button class="action-btn" onclick="window.location.href='/download/gaussian'">
+                    <i class="fas fa-filter"></i> Gaussian
+                </button>
+                <button class="action-btn" onclick="window.location.href='/download/median'">
+                    <i class="fas fa-filter"></i> Median
+                </button>
+                <button class="action-btn" onclick="window.location.href='/download/otsu'">
+                    <i class="fas fa-crop-alt"></i> Otsu
+                </button>
+            </div>
+            <button class="process-btn" style="margin-top: 20px; width: 100%; background-color: var(--warning-color);" onclick="hideDownloadOptions()">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function updateFileName() {
+            const fileInput = document.getElementById('fileInput');
+            const fileNameDisplay = document.getElementById('fileName');
+            const hiddenFileInput = document.getElementById('hiddenFileInput');
+            
+            if (fileInput.files.length > 0) {
+                fileNameDisplay.innerHTML = `<i class="fas fa-file-image"></i> Selected: <strong>${fileInput.files[0].name}</strong>`;
+                
+                const dataTransfer = new DataTransfer();
+                dataTransfer.items.add(fileInput.files[0]);
+                hiddenFileInput.files = dataTransfer.files;
+            } else {
+                fileNameDisplay.textContent = '';
+            }
+        }
+        
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('fileInput');
+            if (fileInput.files.length === 0) {
+                e.preventDefault();
+                alert('Please select an X-ray image first.');
+                return false;
+            }
+        });
+        
+        function showDownloadOptions() {
+            document.getElementById('downloadModal').style.display = 'flex';
+        }
+        
+        function hideDownloadOptions() {
+            document.getElementById('downloadModal').style.display = 'none';
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Close modal when clicking outside
+            const modal = document.getElementById('downloadModal');
+            if (modal) {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        hideDownloadOptions();
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>
